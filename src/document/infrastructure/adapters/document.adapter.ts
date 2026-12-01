@@ -1,3 +1,11 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../../prisma/prisma.service';
+
+@Injectable()
 export class DocumentAdapter {
-  // Implementación del acceso externo o persistencia
+  constructor(private readonly prismaService: PrismaService) {}
+
+  findAllWithoutPagination() {
+    return this.prismaService.document.all();
+  }
 }
