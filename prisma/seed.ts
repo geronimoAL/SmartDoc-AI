@@ -1,4 +1,4 @@
-import { db } from '../src/prisma/db.js';
+import { db } from '../src/prisma/db';
 
 async function main() {
   const types = [
