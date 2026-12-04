@@ -1,7 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdtemp, mkdir, readdir, unlink, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export interface DocumentPdfFile {
   originalname: string;
@@ -9,6 +14,99 @@ export interface DocumentPdfFile {
 }
 
 const uploadDirectory = join(process.cwd(), 'uploads', 'document');
+const popplerDirectory =
+  process.env.POPPLER_BIN ?? 'C:\\Program Files\\poppler-24.08.0\\Library\\bin';
+const tesseractPath =
+  process.env.TESSERACT_PATH ??
+  'C:\\Program Files\\Tesseract-OCR\\tesseract.exe';
+const tessdataDirectory =
+  process.env.TESSDATA_DIR ??
+  (process.env.LOCALAPPDATA
+    ? join(process.env.LOCALAPPDATA, 'Tesseract-OCR', 'tessdata')
+    : undefined);
+
+function popplerExecutable(name: 'pdftotext' | 'pdftoppm') {
+  return join(popplerDirectory, `${name}.exe`);
+}
+
+export async function convertPdfToText(pdfPath: string): Promise<string> {
+  try {
+    const { stdout } = await execFileAsync(
+      popplerExecutable('pdftotext'),
+      ['-enc', 'UTF-8', pdfPath, '-'],
+      { maxBuffer: 20 * 1024 * 1024 },
+    );
+
+    if (stdout.trim().length >= 50) {
+      return stdout.trim();
+    }
+  } catch (error) {
+    if (!(error instanceof Error)) {
+      throw error;
+    }
+  }
+
+  const workDirectory = await mkdtemp(join(tmpdir(), 'smart-doc-ocr-'));
+
+  try {
+    await execFileAsync(
+      popplerExecutable('pdftoppm'),
+      ['-png', '-gray', '-r', '400', pdfPath, join(workDirectory, 'page')],
+      { maxBuffer: 20 * 1024 * 1024 },
+    );
+
+    const images = (await readdir(workDirectory))
+      .filter((file) => /\.png$/i.test(file))
+      .sort((left, right) =>
+        left.localeCompare(right, undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        }),
+      );
+
+    if (images.length === 0) {
+      throw new BadRequestException(
+        'No fue posible convertir las páginas del PDF',
+      );
+    }
+
+    const pages: string[] = [];
+    const language = process.env.TESSERACT_LANGUAGE ?? 'spa';
+
+    for (const image of images) {
+      const { stdout } = await execFileAsync(
+        tesseractPath,
+        [
+          join(workDirectory, image),
+          'stdout',
+          '-l',
+          language,
+          ...(tessdataDirectory ? ['--tessdata-dir', tessdataDirectory] : []),
+        ],
+        { maxBuffer: 20 * 1024 * 1024 },
+      );
+      pages.push(stdout.trim());
+    }
+
+    const text = pages.filter(Boolean).join('\n\n');
+    if (!text) {
+      throw new BadRequestException(
+        'No se pudo extraer texto del PDF con OCR',
+      );
+    }
+
+    return text;
+  } catch (error) {
+    if (error instanceof BadRequestException) {
+      throw error;
+    }
+    throw new BadRequestException(
+      'No se pudo procesar el PDF. Verifica Tesseract y Poppler',
+    );
+  } finally {
+    await rm(workDirectory, { recursive: true, force: true });
+  }
+}
 
 export async function saveDocumentPdf(file: DocumentPdfFile) {
   if (!file.buffer.subarray(0, 1024).includes(Buffer.from('%PDF-'))) {

@@ -22,6 +22,23 @@ export class DocumentController {
     return this.documentService.all();
   }
 
+  @Post('extract')
+  @UseInterceptors(FilePdfUploadInterceptor('file'))
+  extractText(@UploadedFile() file?: DocumentPdfFile) {
+    if (!file) {
+      throw new BadRequestException(
+        'Debes adjuntar un archivo PDF en el campo "file"',
+      );
+    }
+
+    return this.documentService.extractText(file);
+  }
+
+  @Post(':id/text')
+  extractTextById(@Param('id', ParseIntPipe) id: number) {
+    return this.documentService.extractTextById(id);
+  }
+
   @Post()
   @UseInterceptors(FilePdfUploadInterceptor('file'))
   create(@UploadedFile() file?: DocumentPdfFile) {
