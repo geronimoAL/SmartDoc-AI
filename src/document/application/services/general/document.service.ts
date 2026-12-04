@@ -1,8 +1,15 @@
-import { Injectable } from '@nestjs/common';
-import { DocumentPdfFile } from '../../../infrastructure/utils/document.utils';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { basename, join } from 'node:path';
+import {
+  convertPdfToText,
+  DocumentPdfFile,
+  removeDocumentPdf,
+  saveDocumentPdf,
+} from '../../../infrastructure/utils/document.utils';
 import { CreateDocumentService } from '../commands/create-document.service';
 import { UpdateDocumentService } from '../commands/update-document.service';
 import { FindAllDocumentService } from '../queries/find-all-document.service';
+import { FindDocumentByIdService } from '../queries/find-document-by-id.service';
 import { ErrorService } from 'src/common/services/error.service';
 
 @Injectable()
@@ -12,6 +19,7 @@ export class DocumentService {
     private readonly errorService: ErrorService,
     private readonly createDocumentService: CreateDocumentService,
     private readonly updateDocumentService: UpdateDocumentService,
+    private readonly findDocumentByIdService: FindDocumentByIdService,
   ) {}
 
   async all() {
@@ -48,5 +56,29 @@ export class DocumentService {
 
       this.errorService.handleError(error);
     }
+  }
+
+  async extractText(file: DocumentPdfFile) {
+    const savedFile = await saveDocumentPdf(file);
+
+    try {
+      return { text: await convertPdfToText(savedFile.path) };
+    } finally {
+      await removeDocumentPdf(savedFile.path);
+    }
+  }
+
+  async extractTextById(id: number) {
+    const document = await this.findDocumentByIdService.findById(id);
+    if (document.name === '.' || document.name === '..') {
+      throw new BadRequestException('El documento no tiene un archivo válido');
+    }
+
+    if (basename(document.name) !== document.name) {
+      throw new BadRequestException('La ruta del documento no es válida');
+    }
+
+    const path = join(process.cwd(), 'uploads', 'document', document.name);
+    return { text: await convertPdfToText(path) };
   }
 }
