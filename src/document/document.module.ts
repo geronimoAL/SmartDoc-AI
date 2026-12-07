@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { DocumentController } from './application/controllers/document.controller';
 import { providers } from './document.provider';
+import { IaModule } from '../ia/ia.module';
 
 @Module({
   controllers: [DocumentController],
-  imports: [],
+  imports: [IaModule],
   providers,
   exports: [],
 })

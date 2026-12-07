@@ -1,0 +1,78 @@
+[
+  {
+    "id": "renameColumn.Document.originalName",
+    "label": "Rename column \"Document\".\"originalName\" to \"fileName\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fileName",
+        "table": "Document"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"originalName\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Document",
+          "originalName"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"originalName\" on \"Document\""
+        }
+      },
+      {
+        "description": "ensure column \"fileName\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Document",
+          "fileName"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"fileName\" on \"Document\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename column \"originalName\" to \"fileName\"",
+        "sql": "ALTER TABLE \"public\".\"Document\" RENAME COLUMN \"originalName\" TO \"fileName\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fileName\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Document",
+          "fileName"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"fileName\" on \"Document\""
+        }
+      },
+      {
+        "description": "verify column \"originalName\" no longer exists",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Document",
+          "originalName"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"originalName\" on \"Document\""
+        }
+      }
+    ]
+  }
+]

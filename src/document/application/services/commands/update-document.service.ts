@@ -25,7 +25,12 @@ export class UpdateDocumentService {
       });
 
     const updated = await this.documentAdapter
-      .updateName(id, savedFile.filename)
+      .updateFile(
+        id,
+        savedFile.filename,
+        savedFile.originalName,
+        file.mimetype,
+      )
       .catch(async (error) => {
         await removeDocumentPdf(savedFile.path);
         throw error;

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'27c36954201ce877a6e743de0bb4f8ad1dbb41615f844e8d074089e38eb1ca56'>;
+  StorageHashBase<'f12e858f5f444f439f960668a1c6d4bb352d52d3ef533d8bc119b0b453d3b761'>;
 export type ExecutionHash =
   ExecutionHashBase<'2ec24f9a47795bf49450ea417349f13fe62e7ed6d94fcaaf790d5e233c11cc78'>;
 export type ProfileHash =
@@ -306,7 +306,9 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 export namespace Models {
   export type public_Document = {
     createdAt: FieldOutputTypes['public']['Document']['createdAt'];
+    fileName: FieldOutputTypes['public']['Document']['fileName'];
     id: FieldOutputTypes['public']['Document']['id'];
+    mimeType: FieldOutputTypes['public']['Document']['mimeType'];
     name: FieldOutputTypes['public']['Document']['name'];
     updatedAt: FieldOutputTypes['public']['Document']['updatedAt'];
     readonly [RelationKeys]?: never;
@@ -355,6 +357,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly fileName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -363,6 +371,12 @@ type ContractBase = Omit<
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
                   };
+                  readonly many: false;
+                };
+                readonly mimeType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly name: {
@@ -454,9 +468,17 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly fileName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly mimeType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly name: {
                 readonly nullable: false;
@@ -477,7 +499,9 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly fileName: { readonly column: 'fileName' };
                 readonly id: { readonly column: 'id' };
+                readonly mimeType: { readonly column: 'mimeType' };
                 readonly name: { readonly column: 'name' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };

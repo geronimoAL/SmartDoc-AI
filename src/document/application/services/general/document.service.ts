@@ -11,6 +11,7 @@ import { UpdateDocumentService } from '../commands/update-document.service';
 import { FindAllDocumentService } from '../queries/find-all-document.service';
 import { FindDocumentByIdService } from '../queries/find-document-by-id.service';
 import { ErrorService } from 'src/common/services/error.service';
+import { IaService } from 'src/ia/application/services/general/ia.service';
 
 @Injectable()
 export class DocumentService {
@@ -20,6 +21,7 @@ export class DocumentService {
     private readonly createDocumentService: CreateDocumentService,
     private readonly updateDocumentService: UpdateDocumentService,
     private readonly findDocumentByIdService: FindDocumentByIdService,
+    private readonly iaService: IaService,
   ) {}
 
   async all() {
@@ -80,5 +82,10 @@ export class DocumentService {
 
     const path = join(process.cwd(), 'uploads', 'document', document.name);
     return { text: await convertPdfToText(path) };
+  }
+
+  async askAboutDocument(id: number, prompt: string) {
+    const { text } = await this.extractTextById(id);
+    return this.iaService.analyzeDocument(prompt, text);
   }
 }

@@ -7,18 +7,23 @@ import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
+const isWindows = process.platform === 'win32';
 
 export interface DocumentPdfFile {
   originalname: string;
+  mimetype: string;
   buffer: Buffer;
 }
 
 const uploadDirectory = join(process.cwd(), 'uploads', 'document');
 const popplerDirectory =
-  process.env.POPPLER_BIN ?? 'C:\\Program Files\\poppler-24.08.0\\Library\\bin';
+  process.env.POPPLER_BIN ??
+  (isWindows
+    ? 'C:\\Program Files\\poppler-24.08.0\\Library\\bin'
+    : '/usr/bin');
 const tesseractPath =
   process.env.TESSERACT_PATH ??
-  'C:\\Program Files\\Tesseract-OCR\\tesseract.exe';
+  (isWindows ? 'C:\\Program Files\\Tesseract-OCR\\tesseract.exe' : 'tesseract');
 const tessdataDirectory =
   process.env.TESSDATA_DIR ??
   (process.env.LOCALAPPDATA
@@ -26,7 +31,7 @@ const tessdataDirectory =
     : undefined);
 
 function popplerExecutable(name: 'pdftotext' | 'pdftoppm') {
-  return join(popplerDirectory, `${name}.exe`);
+  return join(popplerDirectory, `${name}${isWindows ? '.exe' : ''}`);
 }
 
 export async function convertPdfToText(pdfPath: string): Promise<string> {
@@ -117,15 +122,17 @@ export async function saveDocumentPdf(file: DocumentPdfFile) {
 
   await mkdir(uploadDirectory, { recursive: true });
 
-  const originalName = basename(file.originalname).replace(
+  const originalName =
+    file.originalname.split(/[\\/]/).pop() || file.originalname;
+  const safeOriginalName = originalName.replace(
     /[^a-zA-Z0-9._-]/g,
     '_',
   );
-  const filename = `${randomUUID()}-${originalName}`;
+  const filename = `${randomUUID()}-${safeOriginalName}`;
   const path = join(uploadDirectory, filename);
 
   await writeFile(path, file.buffer, { flag: 'wx' });
-  return { filename, path };
+  return { filename, path, originalName };
 }
 
 export async function removeDocumentPdf(path: string) {

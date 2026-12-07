@@ -1,10 +1,12 @@
 // use prisma-8
 
 model Document {
-  id        Int      @id @default(autoincrement())
-  name      String
-  createdAt DateTime @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id           Int      @id @default(autoincrement())
+  name         String
+  fileName     String?
+  mimeType     String?
+  createdAt    DateTime @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
 }
 
 model DocumentType {

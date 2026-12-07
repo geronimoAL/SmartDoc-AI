@@ -9,18 +9,18 @@ export class DocumentAdapter {
     return this.prismaService.document.all();
   }
 
-  create(name: string) {
-    return this.prismaService.document.create({ name });
+  create(name: string, fileName: string, mimeType: string) {
+    return this.prismaService.document.create({ name, fileName, mimeType });
   }
 
   findById(id: number) {
     return this.prismaService.document.where({ id }).first();
   }
 
-  updateName(id: number, name: string) {
+  updateFile(id: number, name: string, fileName: string, mimeType: string) {
     return this.prismaService.document
       .where({ id })
-      .select('id', 'name')
-      .update({ name });
+      .select('id', 'name', 'fileName', 'mimeType')
+      .update({ name, fileName, mimeType });
   }
 }
