@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   Param,
@@ -37,6 +38,20 @@ export class DocumentController {
   @Post(':id/text')
   extractTextById(@Param('id', ParseIntPipe) id: number) {
     return this.documentService.extractTextById(id);
+  }
+
+  @Post(':id/ask')
+  askAboutDocument(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('prompt') prompt: unknown,
+  ) {
+    if (typeof prompt !== 'string' || !prompt.trim()) {
+      throw new BadRequestException(
+        'Debes incluir una pregunta no vacía en el campo "prompt"',
+      );
+    }
+
+    return this.documentService.askAboutDocument(id, prompt.trim());
   }
 
   @Post()

@@ -17,5 +17,23 @@ services:
       timeout: 5s
       retries: 5
 
+  # # Para ejecutar la API desde el host (pnpm start:dev), comenta este servicio.
+  # app:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.app
+  #   environment:
+  #     PORT: 4000
+  #     DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-smart_doc_ai}?schema=public
+  #     KEY_IA_OPENROUTER: ${KEY_IA_OPENROUTER:-}
+  #   ports:
+  #     - "4000:4000"
+  #   volumes:
+  #     - app_uploads:/app/uploads
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+
 volumes:
+  app_uploads:
   postgres_data:

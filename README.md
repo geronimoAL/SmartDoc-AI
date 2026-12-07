@@ -39,13 +39,51 @@ Copia los valores de `.env.example` a tu `.env` y luego inicia PostgreSQL. Los t
 docker compose up -d --build
 ```
 
-La base queda disponible en `localhost:5432` con la URL de `DATABASE_URL` en `.env.example`. Para detenerla sin borrar los datos:
+La base queda disponible en `localhost:5432`. El servicio `app` en `docker-compose.yml` está comentado; descoméntalo si quieres iniciar también la API en Docker, que queda en `http://localhost:4000/api`. Para detener los servicios sin borrar los datos:
 
 ```bash
 docker compose down
 ```
 
+Para ejecutar la API directamente en el host, deja comentado el servicio `app` y usa `pnpm start:dev`; PostgreSQL seguirá ejecutándose con Docker Compose.
+
 La lista inicial incluye Factura, Contrato, Identificación, Informe, Carta, Recibo y Otro. El seed SQL se ejecuta al inicializar un volumen vacío; puedes volver a sincronizar la lista con `pnpm db:seed`.
+
+Para aplicar cambios pendientes del esquema de base de datos, configura `DATABASE_URL` para la base correspondiente y ejecuta:
+
+```bash
+pnpm exec prisma db migrate
+```
+
+## Consultar un documento con IA
+
+Define `KEY_IA_OPENROUTER` en tu `.env` y guarda primero un PDF mediante `POST /api/document`. Luego puedes hacer una pregunta sobre ese documento:
+
+```http
+POST /api/document/{id}/ask
+Content-Type: application/json
+
+{
+  "prompt": "¿Cuál es la fecha del contrato?"
+}
+```
+
+La respuesta incluye `response` con el texto de Gemma y `reasoningTokens` cuando OpenRouter informa ese dato.
+
+Al crear o actualizar un documento, la API también devuelve `fileName` con el nombre original del archivo y `mimeType` (para estos PDF, `application/pdf`). `name` sigue siendo el nombre interno usado para almacenarlo.
+
+Para probar OpenRouter sin un documento, envía una pregunta directamente:
+
+```http
+POST /api/ia/ask
+Content-Type: application/json
+
+{
+  "prompt": "¿Cuánto es 2 + 2?"
+}
+```
+
+La respuesta tiene el mismo formato: `response` y `reasoningTokens`.
 
 ## Compile and run the project
 

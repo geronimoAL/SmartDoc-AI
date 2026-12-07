@@ -14,7 +14,11 @@ export class CreateDocumentService {
     const savedFile = await saveDocumentPdf(file);
 
     try {
-      return await this.documentAdapter.create(savedFile.filename);
+      return await this.documentAdapter.create(
+        savedFile.filename,
+        savedFile.originalName,
+        file.mimetype,
+      );
     } catch (error) {
       await removeDocumentPdf(savedFile.path);
       throw error;
