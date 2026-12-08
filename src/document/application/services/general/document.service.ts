@@ -1,8 +1,16 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { basename, join } from 'node:path';
 import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { basename, join } from 'node:path';
+import { FindExternalFileStorageService } from '../../../../externalFileStorage/application/services/queries/find-externalFileStorage.service';
+import {
+  convertPdfBufferToText,
   convertPdfToText,
   DocumentPdfFile,
+  getDocumentBucketName,
   removeDocumentPdf,
   saveDocumentPdf,
 } from '../../../infrastructure/utils/document.utils';
@@ -22,6 +30,8 @@ export class DocumentService {
     private readonly updateDocumentService: UpdateDocumentService,
     private readonly findDocumentByIdService: FindDocumentByIdService,
     private readonly iaService: IaService,
+    private readonly externalFileStorageService: FindExternalFileStorageService,
+    private readonly configService: ConfigService,
   ) {}
 
   async all() {
@@ -38,7 +48,7 @@ export class DocumentService {
 
   create(file: DocumentPdfFile) {
     try {
-    return this.createDocumentService.execute(file);
+      return this.createDocumentService.execute(file);
     } catch (error) {
       if (!(error instanceof Error)) {
         throw error;
@@ -50,7 +60,7 @@ export class DocumentService {
 
   update(id: number, file: DocumentPdfFile) {
     try {
-    return this.updateDocumentService.execute(id, file);
+      return this.updateDocumentService.execute(id, file);
     } catch (error) {
       if (!(error instanceof Error)) {
         throw error;
@@ -80,8 +90,20 @@ export class DocumentService {
       throw new BadRequestException('La ruta del documento no es válida');
     }
 
-    const path = join(process.cwd(), 'uploads', 'document', document.name);
-    return { text: await convertPdfToText(path) };
+    try {
+      const { buffer } = await this.externalFileStorageService.findFileInS3(
+        document.name,
+        getDocumentBucketName(this.configService),
+      );
+      return { text: await convertPdfBufferToText(buffer) };
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) {
+        throw error;
+      }
+
+      const path = join(process.cwd(), 'uploads', 'document', document.name);
+      return { text: await convertPdfToText(path) };
+    }
   }
 
   async askAboutDocument(id: number, prompt: string) {

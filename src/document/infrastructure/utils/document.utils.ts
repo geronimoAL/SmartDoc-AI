@@ -1,7 +1,15 @@
 import { BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, readdir, unlink, writeFile, rm } from 'node:fs/promises';
+import {
+  mkdtemp,
+  mkdir,
+  readdir,
+  unlink,
+  writeFile,
+  rm,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -18,9 +26,7 @@ export interface DocumentPdfFile {
 const uploadDirectory = join(process.cwd(), 'uploads', 'document');
 const popplerDirectory =
   process.env.POPPLER_BIN ??
-  (isWindows
-    ? 'C:\\Program Files\\poppler-24.08.0\\Library\\bin'
-    : '/usr/bin');
+  (isWindows ? 'C:\\Program Files\\poppler-24.08.0\\Library\\bin' : '/usr/bin');
 const tesseractPath =
   process.env.TESSERACT_PATH ??
   (isWindows ? 'C:\\Program Files\\Tesseract-OCR\\tesseract.exe' : 'tesseract');
@@ -95,9 +101,7 @@ export async function convertPdfToText(pdfPath: string): Promise<string> {
 
     const text = pages.filter(Boolean).join('\n\n');
     if (!text) {
-      throw new BadRequestException(
-        'No se pudo extraer texto del PDF con OCR',
-      );
+      throw new BadRequestException('No se pudo extraer texto del PDF con OCR');
     }
 
     return text;
@@ -113,24 +117,47 @@ export async function convertPdfToText(pdfPath: string): Promise<string> {
   }
 }
 
-export async function saveDocumentPdf(file: DocumentPdfFile) {
+export async function convertPdfBufferToText(buffer: Buffer): Promise<string> {
+  const workDirectory = await mkdtemp(join(tmpdir(), 'smart-doc-pdf-'));
+  const pdfPath = join(workDirectory, 'document.pdf');
+
+  try {
+    await writeFile(pdfPath, buffer);
+    return await convertPdfToText(pdfPath);
+  } finally {
+    await rm(workDirectory, { recursive: true, force: true });
+  }
+}
+
+export function getDocumentBucketName(configService: ConfigService): string {
+  const environment =
+    configService.get<string>('PRODUCTION') === 'true'
+      ? 'PRODUCTION'
+      : 'DEVELOPMENT';
+
+  return configService.getOrThrow<string>(`BUCKET_DOCUMENT_${environment}`);
+}
+
+export function prepareDocumentPdf(file: DocumentPdfFile) {
   if (!file.buffer.subarray(0, 1024).includes(Buffer.from('%PDF-'))) {
     throw new BadRequestException(
       'El contenido del archivo no es un PDF válido',
     );
   }
 
-  await mkdir(uploadDirectory, { recursive: true });
-
   const originalName =
     file.originalname.split(/[\\/]/).pop() || file.originalname;
-  const safeOriginalName = originalName.replace(
-    /[^a-zA-Z0-9._-]/g,
-    '_',
-  );
+  const safeOriginalName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
   const filename = `${randomUUID()}-${safeOriginalName}`;
+
+  return { filename, originalName };
+}
+
+export async function saveDocumentPdf(file: DocumentPdfFile) {
+  const { filename, originalName } = prepareDocumentPdf(file);
   const path = join(uploadDirectory, filename);
 
+  await mkdir(uploadDirectory, { recursive: true });
   await writeFile(path, file.buffer, { flag: 'wx' });
   return { filename, path, originalName };
 }
@@ -139,7 +166,12 @@ export async function removeDocumentPdf(path: string) {
   try {
     await unlink(path);
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 'ENOENT'
+    ) {
       return;
     }
 

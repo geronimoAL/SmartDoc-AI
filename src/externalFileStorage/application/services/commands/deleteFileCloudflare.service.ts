@@ -1,0 +1,71 @@
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+@Injectable()
+export class DeleteFileCloudflareService {
+  private s3Client: S3Client;
+  constructor(private readonly configService: ConfigService) {
+    const isProduction =
+      this.configService.get<string>('PRODUCTION') === 'true' ? true : false;
+
+    const endpoint = isProduction
+      ? this.configService.getOrThrow<string>('ENDPOINT_STORAGE_PRODUCTION')
+      : this.configService.getOrThrow<string>('ENDPOINT_STORAGE_DEVELOPMENT');
+
+    const accessKeyId = isProduction
+      ? this.configService.getOrThrow<string>('BUCKET_ACCESS_KEY_PRODUCTION')
+      : this.configService.getOrThrow<string>('BUCKET_ACCESS_KEY_DEVELOPMENT');
+
+    const secretAccessKey = isProduction
+      ? this.configService.getOrThrow<string>(
+          'BUCKET_SECRET_ACCESS_KEY_PRODUCTION',
+        )
+      : this.configService.getOrThrow<string>(
+          'BUCKET_SECRET_ACCESS_KEY_DEVELOPMENT',
+        );
+
+    const region = isProduction
+      ? this.configService.getOrThrow<string>('BUCKET_REGION_PRODUCTION')
+      : this.configService.getOrThrow<string>('BUCKET_REGION_DEVELOPMENT');
+
+
+    this.s3Client = new S3Client({
+      region: region,
+      endpoint: endpoint,
+      credentials: {
+        accessKeyId: accessKeyId,
+        secretAccessKey: secretAccessKey,
+      },
+    });
+  }
+
+  async delete(nameFile: string, bucketName?: string): Promise<void> {
+    try {
+      const command = new DeleteObjectCommand({
+        Bucket:
+          bucketName ??
+          this.configService.getOrThrow<string>('BUCKET_NAME_USER'),
+        Key: nameFile,
+      });
+
+      await this.s3Client.send(command);
+    } catch (error: any) {
+      console.error(error);
+
+      throw new InternalServerErrorException(
+        'Error al eliminar el archivo de Cloudflare',
+      );
+    }
+  }
+}
