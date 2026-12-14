@@ -43,6 +43,7 @@ export class DeleteFileCloudflareService {
     this.s3Client = new S3Client({
       region: region,
       endpoint: endpoint,
+      forcePathStyle: !isProduction,
       credentials: {
         accessKeyId: accessKeyId,
         secretAccessKey: secretAccessKey,
