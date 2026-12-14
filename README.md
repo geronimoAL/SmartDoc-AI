@@ -33,19 +33,21 @@ $ pnpm install
 
 ## Base de datos local
 
-Copia los valores de `.env.example` a tu `.env` y luego inicia PostgreSQL. Los tipos de documento se cargan al crear el volumen por primera vez:
+Copia los valores de `.env.example` a tu `.env` y luego inicia los servicios:
 
 ```bash
 docker compose up -d --build
 ```
 
-La base queda disponible en `localhost:5432`. El servicio `app` en `docker-compose.yml` está comentado; descoméntalo si quieres iniciar también la API en Docker, que queda en `http://localhost:4000/api`. Para detener los servicios sin borrar los datos:
+La API queda disponible en `http://localhost:4000/api` y Prometheus en `http://localhost:9090`. Prometheus consulta las métricas de la API en `/api/metrics` y las del servidor Linux mediante Node Exporter. La base queda disponible en `localhost:5432`. Node Exporter requiere un host Linux para recolectar métricas del servidor; si ejecutas el Compose en Windows o macOS, no representará las métricas del sistema anfitrión.
+
+Para detener los servicios sin borrar los datos:
 
 ```bash
 docker compose down
 ```
 
-Para ejecutar la API directamente en el host, deja comentado el servicio `app` y usa `pnpm start:dev`; PostgreSQL seguirá ejecutándose con Docker Compose.
+Para ejecutar la API directamente en el host, detén o comenta el servicio `app` y usa `pnpm start:dev`; PostgreSQL y Prometheus seguirán ejecutándose con Docker Compose, pero el scrape de `smartdoc-api` requiere que la API esté disponible desde la red de Docker.
 
 La lista inicial incluye Factura, Contrato, Identificación, Informe, Carta, Recibo y Otro. El seed SQL se ejecuta al inicializar un volumen vacío; puedes volver a sincronizar la lista con `pnpm db:seed`.
 

@@ -1,4 +1,3 @@
-
 services:
   db:
     build:
@@ -9,11 +8,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-smart_doc_ai}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -27,7 +26,7 @@ services:
       dockerfile: Dockerfile.app
     environment:
       PORT: 4000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-smart_doc_ai}?schema=public
+      DATABASE_URL: ${DATABASE_URL}
       KEY_IA_OPENROUTER: ${KEY_IA_OPENROUTER:-}
       PRODUCTION: ${PRODUCTION:-false}
       ENDPOINT_STORAGE_PRODUCTION: ${ENDPOINT_STORAGE_PRODUCTION:-}
@@ -41,20 +40,50 @@ services:
       BUCKET_SECRET_ACCESS_KEY_DEVELOPMENT: ${BUCKET_SECRET_ACCESS_KEY_DEVELOPMENT:-}
       BUCKET_REGION_DEVELOPMENT: ${BUCKET_REGION_DEVELOPMENT:-}
     ports:
-      - "4000:4000"
+      - '4000:4000'
     volumes:
       - app_uploads:/app/uploads
-    depends_on:
-      db:
-        condition: service_healthy
     networks:
       - smartdoc-network
+      - floci_default
+  #para monitoro
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   ports:
+  #     - "9090:9090"
+  #   volumes:
+  #     - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  #     - prometheus_data:/prometheus
+  #   depends_on:
+  #     - app
+  #     - node-exporter
+  #   networks:
+  #     - smartdoc-network
+
+  # node-exporter:
+  #   image: prom/node-exporter:latest
+  #   pid: host
+  #   command:
+  #     - "--path.procfs=/host/proc"
+  #     - "--path.sysfs=/host/sys"
+  #     - "--path.rootfs=/host"
+  #     - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+  #   volumes:
+  #     - /proc:/host/proc:ro
+  #     - /sys:/host/sys:ro
+  #     - /:/host:ro
+  #   networks:
+  #     - smartdoc-network
 
 volumes:
   app_uploads:
   postgres_data:
+  #para monitoreo
+  #prometheus_data:
 
 networks:
   smartdoc-network:
     name: smartdoc-network
     driver: bridge
+  floci_default:
+    external: true
