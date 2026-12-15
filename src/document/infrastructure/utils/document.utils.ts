@@ -11,7 +11,7 @@ import {
   rm,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -130,12 +130,15 @@ export async function convertPdfBufferToText(buffer: Buffer): Promise<string> {
 }
 
 export function getDocumentBucketName(configService: ConfigService): string {
-  const environment =
-    configService.get<string>('PRODUCTION') === 'true'
-      ? 'PRODUCTION'
-      : 'DEVELOPMENT';
+  const environment = isProductionEnvironment(configService)
+    ? 'PRODUCTION'
+    : 'DEVELOPMENT';
 
   return configService.getOrThrow<string>(`BUCKET_DOCUMENT_${environment}`);
+}
+
+export function isProductionEnvironment(configService: ConfigService) {
+  return configService.get<string>('PRODUCTION') === 'true';
 }
 
 export function prepareDocumentPdf(file: DocumentPdfFile) {

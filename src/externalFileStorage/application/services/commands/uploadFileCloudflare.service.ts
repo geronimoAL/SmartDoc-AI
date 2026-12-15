@@ -1,52 +1,17 @@
-import {
-  GetObjectCommand,
-  HeadObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
-import {
-  Injectable,
-  InternalServerErrorException,
-  NotFoundException,
-} from '@nestjs/common';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createS3Client } from '../../../infrastructure/utils/s3-client.utils';
 
 @Injectable()
 export class UploadFileCloudflareService {
-  private s3Client: S3Client;
-  constructor(private readonly configService: ConfigService) {
-    const isProduction =
-      this.configService.get<string>('PRODUCTION') === 'true' ? true : false;
+  private s3Client?: S3Client;
 
-    const endpoint = isProduction
-      ? this.configService.getOrThrow<string>('ENDPOINT_STORAGE_PRODUCTION')
-      : this.configService.getOrThrow<string>('ENDPOINT_STORAGE_DEVELOPMENT');
+  constructor(private readonly configService: ConfigService) {}
 
-    const accessKeyId = isProduction
-      ? this.configService.getOrThrow<string>('BUCKET_ACCESS_KEY_PRODUCTION')
-      : this.configService.getOrThrow<string>('BUCKET_ACCESS_KEY_DEVELOPMENT');
-
-    const secretAccessKey = isProduction
-      ? this.configService.getOrThrow<string>(
-          'BUCKET_SECRET_ACCESS_KEY_PRODUCTION',
-        )
-      : this.configService.getOrThrow<string>(
-          'BUCKET_SECRET_ACCESS_KEY_DEVELOPMENT',
-        );
-
-    const region = isProduction
-      ? this.configService.getOrThrow<string>('BUCKET_REGION_PRODUCTION')
-      : this.configService.getOrThrow<string>('BUCKET_REGION_DEVELOPMENT');
-
-    this.s3Client = new S3Client({
-      region: region,
-      endpoint: endpoint,
-      forcePathStyle: !isProduction,
-      credentials: {
-        accessKeyId: accessKeyId,
-        secretAccessKey: secretAccessKey,
-      },
-    });
+  private getS3Client() {
+    this.s3Client ??= createS3Client(this.configService);
+    return this.s3Client;
   }
 
   async execute(
@@ -65,7 +30,7 @@ export class UploadFileCloudflareService {
         ContentType: mimeType,
       });
 
-      await this.s3Client.send(command);
+      await this.getS3Client().send(command);
 
       return {
         nameFile,

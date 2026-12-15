@@ -11,44 +11,17 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { IExternalFile } from '../../../domain/interfaces/externalFile.interface.js';
 import { IExternalFileMetadata } from '../../../domain/interfaces/externalFileMetadata.interface.js';
+import { createS3Client } from '../../../infrastructure/utils/s3-client.utils.js';
 
 @Injectable()
 export class FindExternalFileStorageService {
-  private s3Client: S3Client;
-  constructor(private readonly configService: ConfigService) {
-    const isProduction =
-      this.configService.get<string>('PRODUCTION') === 'true' ? true : false;
+  private s3Client?: S3Client;
 
-    const endpoint = isProduction
-      ? this.configService.getOrThrow<string>('ENDPOINT_STORAGE_PRODUCTION')
-      : this.configService.getOrThrow<string>('ENDPOINT_STORAGE_DEVELOPMENT');
+  constructor(private readonly configService: ConfigService) {}
 
-    const accessKeyId = isProduction
-      ? this.configService.getOrThrow<string>('BUCKET_ACCESS_KEY_PRODUCTION')
-      : this.configService.getOrThrow<string>('BUCKET_ACCESS_KEY_DEVELOPMENT');
-
-    const secretAccessKey = isProduction
-      ? this.configService.getOrThrow<string>(
-          'BUCKET_SECRET_ACCESS_KEY_PRODUCTION',
-        )
-      : this.configService.getOrThrow<string>(
-          'BUCKET_SECRET_ACCESS_KEY_DEVELOPMENT',
-        );
-
-    const region = isProduction
-      ? this.configService.getOrThrow<string>('BUCKET_REGION_PRODUCTION')
-      : this.configService.getOrThrow<string>('BUCKET_REGION_DEVELOPMENT');
-
-
-    this.s3Client = new S3Client({
-      region: region,
-      endpoint: endpoint,
-      forcePathStyle: !isProduction,
-      credentials: {
-        accessKeyId: accessKeyId,
-        secretAccessKey: secretAccessKey,
-      },
-    });
+  private getS3Client() {
+    this.s3Client ??= createS3Client(this.configService);
+    return this.s3Client;
   }
 
   async findFileUserMetadataInS3(
@@ -59,7 +32,7 @@ export class FindExternalFileStorageService {
         Bucket: this.configService.get('BUCKET_NAME_USER'),
         Key: name_file,
       });
-      const response = await this.s3Client.send(command);
+      const response = await this.getS3Client().send(command);
 
       return {
         mimeType: response.ContentType ?? 'application/octet-stream',
@@ -90,7 +63,7 @@ export class FindExternalFileStorageService {
         Key: name_file,
       });
 
-      const response = await this.s3Client.send(command);
+      const response = await this.getS3Client().send(command);
 
       return {
         mimeType: response.ContentType ?? 'application/octet-stream',
@@ -121,7 +94,7 @@ export class FindExternalFileStorageService {
         Key: name_file,
       });
 
-      const response = await this.s3Client.send(command);
+      const response = await this.getS3Client().send(command);
 
       return {
         mimeType: response.ContentType ?? 'application/octet-stream',
@@ -155,7 +128,7 @@ export class FindExternalFileStorageService {
         Key: name_file,
       });
 
-      const response = await this.s3Client.send(command);
+      const response = await this.getS3Client().send(command);
 
       const stream = response.Body as NodeJS.ReadableStream;
       const chunks: Buffer[] = [];

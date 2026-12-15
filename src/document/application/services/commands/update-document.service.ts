@@ -7,8 +7,10 @@ import { UploadFileCloudflareService } from '../../../../externalFileStorage/app
 import {
   DocumentPdfFile,
   getDocumentBucketName,
+  isProductionEnvironment,
   prepareDocumentPdf,
   removeDocumentPdf,
+  saveDocumentPdf,
 } from '../../../infrastructure/utils/document.utils';
 import { FindDocumentByIdService } from '../queries/find-document-by-id.service';
 
@@ -24,6 +26,35 @@ export class UpdateDocumentService {
 
   async execute(id: number, file: DocumentPdfFile) {
     const existing = await this.findDocumentByIdService.findById(id);
+    if (!isProductionEnvironment(this.configService)) {
+      const savedFile = await saveDocumentPdf(file);
+      let updated: unknown;
+
+      try {
+        updated = await this.documentAdapter.updateFile(
+          id,
+          savedFile.filename,
+          savedFile.originalName,
+          file.mimetype,
+        );
+      } catch (error) {
+        await removeDocumentPdf(savedFile.path);
+        throw error;
+      }
+
+      if (
+        existing.name !== '.' &&
+        existing.name !== '..' &&
+        existing.name === basename(existing.name)
+      ) {
+        await removeDocumentPdf(
+          join(process.cwd(), 'uploads', 'document', existing.name),
+        );
+      }
+
+      return updated;
+    }
+
     const bucketName = getDocumentBucketName(this.configService);
     const preparedFile = prepareDocumentPdf(file);
 
@@ -34,7 +65,7 @@ export class UpdateDocumentService {
       bucketName,
     );
 
-    let updated;
+    let updated: unknown;
     try {
       updated = await this.documentAdapter.updateFile(
         id,

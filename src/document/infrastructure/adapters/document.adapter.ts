@@ -9,6 +9,10 @@ export class DocumentAdapter {
     return this.prismaService.document.all();
   }
 
+  findAllDocumentTypes() {
+    return this.prismaService.orm.public.DocumentType.all();
+  }
+
   create(name: string, fileName: string, mimeType: string) {
     return this.prismaService.document.create({ name, fileName, mimeType });
   }
