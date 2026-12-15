@@ -26,7 +26,8 @@ services:
       dockerfile: Dockerfile.app
     environment:
       PORT: 4000
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL_PRODUCTION: ${DATABASE_URL_PRODUCTION:-}
+      DATABASE_URL_DEVELOPMENT: ${DATABASE_URL_DEVELOPMENT:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-smart_doc_ai}?schema=public}
       KEY_IA_OPENROUTER: ${KEY_IA_OPENROUTER:-}
       PRODUCTION: ${PRODUCTION:-false}
       ENDPOINT_STORAGE_PRODUCTION: ${ENDPOINT_STORAGE_PRODUCTION:-}
@@ -37,12 +38,13 @@ services:
       BUCKET_ACCESS_KEY_DEVELOPMENT: ${BUCKET_ACCESS_KEY_DEVELOPMENT:-}
       BUCKET_DOCUMENT_PRODUCTION: ${BUCKET_DOCUMENT_PRODUCTION:-}
       BUCKET_DOCUMENT_DEVELOPMENT: ${BUCKET_DOCUMENT_DEVELOPMENT:-}
+      BUCKET_FORCE_PATH_STYLE_PRODUCTION: ${BUCKET_FORCE_PATH_STYLE_PRODUCTION:-false}
       BUCKET_SECRET_ACCESS_KEY_DEVELOPMENT: ${BUCKET_SECRET_ACCESS_KEY_DEVELOPMENT:-}
       BUCKET_REGION_DEVELOPMENT: ${BUCKET_REGION_DEVELOPMENT:-}
     ports:
       - '4000:4000'
     volumes:
-      - app_uploads:/app/uploads
+      - ./uploads:/app/uploads
     networks:
       - smartdoc-network
       - floci_default
@@ -76,7 +78,6 @@ services:
   #     - smartdoc-network
 
 volumes:
-  app_uploads:
   postgres_data:
   #para monitoreo
   #prometheus_data:

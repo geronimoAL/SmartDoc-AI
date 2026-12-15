@@ -7,6 +7,9 @@ import {
   DocumentPdfFile,
   getDocumentBucketName,
   prepareDocumentPdf,
+  removeDocumentPdf,
+  saveDocumentPdf,
+  isProductionEnvironment,
 } from '../../../infrastructure/utils/document.utils';
 
 @Injectable()
@@ -19,9 +22,23 @@ export class CreateDocumentService {
   ) {}
 
   async execute(file: DocumentPdfFile) {
+    if (!isProductionEnvironment(this.configService)) {
+      const savedFile = await saveDocumentPdf(file);
+
+      try {
+        return await this.documentAdapter.create(
+          savedFile.filename,
+          savedFile.originalName,
+          file.mimetype,
+        );
+      } catch (error) {
+        await removeDocumentPdf(savedFile.path);
+        throw error;
+      }
+    }
+
     const bucketName = getDocumentBucketName(this.configService);
     const preparedFile = prepareDocumentPdf(file);
-
     await this.uploadFileService.execute(
       file.buffer,
       preparedFile.filename,

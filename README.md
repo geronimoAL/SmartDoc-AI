@@ -49,9 +49,20 @@ docker compose down
 
 Para ejecutar la API directamente en el host, detén o comenta el servicio `app` y usa `pnpm start:dev`; PostgreSQL y Prometheus seguirán ejecutándose con Docker Compose, pero el scrape de `smartdoc-api` requiere que la API esté disponible desde la red de Docker.
 
+El valor `PRODUCTION` selecciona dónde se guardan la base de datos y los PDFs:
+
+- `PRODUCTION=true`: usa `DATABASE_URL_PRODUCTION` y el storage remoto configurado en las variables `*_PRODUCTION`.
+- `PRODUCTION=false`: usa `DATABASE_URL_DEVELOPMENT` (o la conexión PostgreSQL local creada a partir de `POSTGRES_*`) y guarda los PDFs en `uploads/document`.
+
+En Docker Compose, `./uploads` se monta en `/app/uploads`, por lo que los archivos quedan en la carpeta `uploads/document` del proyecto.
+
+Configura `DATABASE_URL_PRODUCTION` con la URL de PostgreSQL accesible desde la red de Floci. `DATABASE_URL_DEVELOPMENT` es opcional: al ejecutar la API desde el host, por defecto usa PostgreSQL en `localhost`; Docker Compose usa la dirección interna `db`. Si tu `.env` aún tiene `DATABASE_URL`, renómbrala a `DATABASE_URL_PRODUCTION`.
+
+Si `PRODUCTION=true` pero usas Floci como endpoint S3, configura `BUCKET_FORCE_PATH_STYLE_PRODUCTION=true` para que el bucket se envíe en la ruta y no como subdominio del endpoint.
+
 La lista inicial incluye Factura, Contrato, Identificación, Informe, Carta, Recibo y Otro. El seed SQL se ejecuta al inicializar un volumen vacío; puedes volver a sincronizar la lista con `pnpm db:seed`.
 
-Para aplicar cambios pendientes del esquema de base de datos, configura `DATABASE_URL` para la base correspondiente y ejecuta:
+Para aplicar cambios pendientes del esquema, configura `PRODUCTION` y la URL de base correspondiente (`DATABASE_URL_PRODUCTION` o `DATABASE_URL_DEVELOPMENT`) y ejecuta:
 
 ```bash
 pnpm exec prisma db migrate
